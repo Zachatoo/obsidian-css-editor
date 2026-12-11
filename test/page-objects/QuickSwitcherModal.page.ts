@@ -1,3 +1,4 @@
+import { clickWhenStable } from "./helpers";
 import { Key } from "webdriverio";
 
 class QuickSwitcherModal {
@@ -43,8 +44,7 @@ class QuickSwitcherModal {
 		if (type === "keyboard") {
 			await browser.keys(Key.Tab);
 		} else if (type === "mouse") {
-			await this.selectedSuggestionStatusEl.waitForClickable();
-			await this.selectedSuggestionStatusEl.click();
+			await clickWhenStable(this.selectedSuggestionStatusEl);
 		}
 		const expectedStatus =
 			initialStatus === "enabled" ? "disabled" : "enabled";

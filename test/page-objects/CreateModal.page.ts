@@ -1,3 +1,4 @@
+import { clickWhenStable } from "./helpers";
 class CreateModal {
 	get modalEl() {
 		return browser.$(".css-editor-create-modal");
@@ -23,14 +24,12 @@ class CreateModal {
 	}
 
 	async save() {
-		await this.saveButtonEl.waitForClickable();
-		await this.saveButtonEl.click();
+		await clickWhenStable(this.saveButtonEl);
 		await this.modalEl.waitForDisplayed({ reverse: true });
 	}
 
 	async cancel() {
-		await this.cancelButtonEl.waitForClickable();
-		await this.cancelButtonEl.click();
+		await clickWhenStable(this.cancelButtonEl);
 		await this.modalEl.waitForDisplayed({ reverse: true });
 	}
 }

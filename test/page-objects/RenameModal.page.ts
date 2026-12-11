@@ -1,3 +1,4 @@
+import { clickWhenStable } from "./helpers";
 class RenameModal {
 	get modalEl() {
 		return browser.$(".css-editor-rename-modal");
@@ -18,14 +19,12 @@ class RenameModal {
 	}
 
 	async save() {
-		await this.saveButtonEl.waitForClickable();
-		await this.saveButtonEl.click();
+		await clickWhenStable(this.saveButtonEl);
 		await this.modalEl.waitForDisplayed({ reverse: true });
 	}
 
 	async cancel() {
-		await this.cancelButtonEl.waitForClickable();
-		await this.cancelButtonEl.click();
+		await clickWhenStable(this.cancelButtonEl);
 		await this.modalEl.waitForDisplayed({ reverse: true });
 	}
 }

@@ -1,3 +1,4 @@
+import { clickWhenStable } from "./helpers";
 import Notice from "./Notice.page";
 
 class DeleteConfirmModal {
@@ -18,18 +19,15 @@ class DeleteConfirmModal {
 		await this.modalEl.waitForDisplayed();
 		await Notice.dismissAll();
 		if (dontAskAgain) {
-			await this.dontAskAgainCheckboxEl.waitForClickable();
-			await this.dontAskAgainCheckboxEl.click();
+			await clickWhenStable(this.dontAskAgainCheckboxEl);
 		}
-		await this.deleteButtonEl.waitForClickable();
-		await this.deleteButtonEl.click();
+		await clickWhenStable(this.deleteButtonEl);
 		await this.modalEl.waitForDisplayed({ reverse: true });
 	}
 
 	async cancel() {
 		await this.modalEl.waitForDisplayed();
-		await this.cancelButtonEl.waitForClickable();
-		await this.cancelButtonEl.click();
+		await clickWhenStable(this.cancelButtonEl);
 		await this.modalEl.waitForDisplayed({ reverse: true });
 	}
 }
