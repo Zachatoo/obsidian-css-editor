@@ -153,6 +153,13 @@ export class CssSnippetFuzzySuggestModal extends FuzzySuggestModal<CssFile> {
 							button.removeCta();
 						}
 					});
+				// Keep focus in the search input so the modal's keybindings
+				// keep working: never reachable via keyboard focus navigation,
+				// and clicking it doesn't steal focus from the input.
+				button.buttonEl.tabIndex = -1;
+				button.buttonEl.addEventListener("mousedown", (e) =>
+					e.preventDefault(),
+				);
 				if (isEnabled) {
 					button.setCta();
 				}
