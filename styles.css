@@ -17,9 +17,182 @@
 	margin-left: var(--size-2-1);
 	--swatch-height: 15px;
 	--swatch-width: 15px;
+}
 
-	& > input[type="color" i] {
-		block-size: var(--swatch-height);
+.css-editor-color-swatch {
+	display: inline-block;
+	position: relative;
+	width: var(--swatch-width);
+	height: var(--swatch-height);
+	vertical-align: middle;
+	border: 1px solid var(--background-modifier-border);
+	border-radius: var(--radius-s);
+	overflow: hidden;
+	cursor: var(--cursor);
+	background: repeating-conic-gradient(#ccc 0% 25%, #fff 0% 50%) 50% / 8px 8px;
+
+	&::after {
+		content: "";
+		position: absolute;
+		inset: 0;
+		background: var(--swatch-color);
+	}
+
+	&:focus-visible {
+		outline: none;
+		box-shadow: 0 0 0 2px var(--background-modifier-border-focus);
+	}
+
+	&.is-disabled {
+		cursor: not-allowed;
+		opacity: 0.5;
+	}
+}
+
+.css-editor-color-popover {
+	position: fixed;
+	z-index: var(--layer-menu);
+	width: 240px;
+	padding: var(--size-4-3);
+	background-color: var(--background-primary);
+	border: 1px solid var(--background-modifier-border);
+	border-radius: var(--radius-m);
+	box-shadow: var(--shadow-s);
+}
+
+.css-editor-color-picker {
+	--picker-checkerboard: repeating-conic-gradient(#ccc 0% 25%, #fff 0% 50%) 0
+		0 / 8px 8px;
+	display: flex;
+	flex-direction: column;
+	gap: var(--size-4-3);
+
+	& .css-editor-color-picker-sv,
+	& .css-editor-color-picker-bar {
+		position: relative;
+		touch-action: none;
+
+		&:focus-visible {
+			outline: 2px solid var(--interactive-accent);
+			outline-offset: 2px;
+		}
+	}
+
+	& .css-editor-color-picker-sv {
+		height: 150px;
+		border-radius: var(--radius-s);
+		cursor: crosshair;
+		background:
+			linear-gradient(to top, #000, transparent),
+			linear-gradient(to right, #fff, transparent), var(--picker-hue);
+
+		& > .css-editor-color-picker-handle {
+			left: var(--picker-sv-x);
+			top: var(--picker-sv-y);
+			background-color: var(--picker-color);
+		}
+	}
+
+	& .css-editor-color-picker-bar {
+		height: 12px;
+		border-radius: 6px;
+		cursor: pointer;
+
+		& > .css-editor-color-picker-handle {
+			top: 50%;
+		}
+	}
+
+	& .css-editor-color-picker-hue {
+		background: linear-gradient(
+			to right,
+			#f00 0%,
+			#ff0 16.67%,
+			#0f0 33.33%,
+			#0ff 50%,
+			#00f 66.67%,
+			#f0f 83.33%,
+			#f00 100%
+		);
+
+		& > .css-editor-color-picker-handle {
+			left: var(--picker-hue-x);
+			background-color: var(--picker-hue);
+		}
+	}
+
+	& .css-editor-color-picker-alpha {
+		background:
+			linear-gradient(to right, transparent, var(--picker-color)),
+			var(--picker-checkerboard);
+
+		& > .css-editor-color-picker-handle {
+			left: var(--picker-alpha-x);
+		}
+	}
+
+	& .css-editor-color-picker-handle {
+		position: absolute;
+		width: 14px;
+		height: 14px;
+		border: 2px solid #fff;
+		border-radius: 50%;
+		box-shadow:
+			0 0 0 1px rgba(0, 0, 0, 0.4),
+			inset 0 0 0 1px rgba(0, 0, 0, 0.4);
+		transform: translate(-50%, -50%);
+		pointer-events: none;
+	}
+
+	& .css-editor-color-picker-footer {
+		display: flex;
+		flex-direction: column;
+		gap: var(--size-4-2);
+	}
+
+	& .css-editor-color-picker-controls {
+		display: flex;
+		align-items: center;
+		justify-content: space-between;
+
+		& > .dropdown {
+			font-size: var(--font-ui-small);
+		}
+	}
+
+	& .css-editor-color-picker-fields {
+		display: grid;
+		grid-auto-flow: column;
+		grid-auto-columns: minmax(0, 1fr);
+		gap: var(--size-4-1);
+	}
+
+	& .css-editor-color-picker-field {
+		display: flex;
+		flex-direction: column;
+		align-items: center;
+		gap: var(--size-2-1);
+		min-width: 0;
+
+		& > input {
+			width: 100%;
+			padding-inline: var(--size-2-2);
+			text-align: center;
+			font-family: var(--font-monospace);
+			font-size: var(--font-ui-small);
+			appearance: textfield;
+
+			&::-webkit-inner-spin-button,
+			&::-webkit-outer-spin-button {
+				appearance: none;
+				margin: 0;
+			}
+		}
+
+		& > span {
+			color: var(--text-muted);
+			font-size: var(--font-ui-smaller);
+		}
 	}
 }
 

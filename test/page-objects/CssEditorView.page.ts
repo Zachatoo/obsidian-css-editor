@@ -1,11 +1,17 @@
 import { clickWhenStable, waitForStable } from "./helpers";
 import Notice from "./Notice.page";
+import QuickSwitcherModal from "./QuickSwitcherModal.page";
 import { Key } from "webdriverio";
 
 class CssEditorView {
 	get activeEditorEl() {
 		return browser.$(
 			".workspace-leaf.mod-active .workspace-leaf-content[data-type=css-editor-view]",
+		);
+	}
+	lineEl(line: number) {
+		return this.activeEditorEl.$(
+			`.cm-content > .cm-line:nth-child(${line})`,
 		);
 	}
 	get titleEl() {
@@ -32,16 +38,51 @@ class CssEditorView {
 		return this.menuEl.$(".menu-item-title=Delete snippet");
 	}
 
-	async waitForFocus() {
-		await this.activeEditorEl.waitForDisplayed();
-		await this.activeEditorEl.click();
-		await browser.waitUntil(async () => {
-			return browser.execute(() => {
-				const active = activeDocument.activeElement;
-				return !!active?.closest(
-					".workspace-leaf.mod-active .workspace-leaf-content[data-type=css-editor-view]",
+	async openSnippetWithContent(fileName: string, content: string) {
+		await browser.executeObsidian(
+			async ({ app }, fileName, content) => {
+				await app.vault.adapter.write(
+					`${app.vault.configDir}/snippets/${fileName}`,
+					content,
 				);
-			});
+			},
+			fileName,
+			content,
+		);
+		await QuickSwitcherModal.open();
+		await QuickSwitcherModal.enterSnippetName(fileName);
+		await browser.keys(Key.Enter);
+		await QuickSwitcherModal.modalEl.waitForDisplayed({ reverse: true });
+		await expect(this.titleEl).toHaveText(fileName.replace(/\.css$/, ""));
+		await this.waitForFocus();
+	}
+
+	async waitForFocus() {
+		await browser.waitUntil(() =>
+			browser.execute(
+				() =>
+					!!document.activeElement?.closest(
+						".workspace-leaf.mod-active .workspace-leaf-content[data-type=css-editor-view] .cm-editor",
+					),
+			),
+		);
+	}
+
+	/** The cursor's offset within its line. */
+	async getCursorColumn(): Promise<number> {
+		return browser.execute(() => {
+			const selection = document.getSelection();
+			const node = selection?.focusNode;
+			const lineEl = (
+				node?.nodeType === Node.ELEMENT_NODE
+					? (node as Element)
+					: node?.parentElement
+			)?.closest(".cm-line");
+			if (!selection || !node || !lineEl) return -1;
+			const range = document.createRange();
+			range.setStart(lineEl, 0);
+			range.setEnd(node, selection.focusOffset);
+			return range.toString().length;
 		});
 	}
 

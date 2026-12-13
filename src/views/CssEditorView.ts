@@ -68,7 +68,7 @@ export class CssEditorView extends ItemView {
 					indentUnit.of("".padEnd(this.plugin.settings.indentSize)),
 				),
 				historyCompartment.of(history()),
-				colorPickerPlugin,
+				colorPickerPlugin(this),
 				relativeLineNumberGutter.of(
 					lineNumbers({
 						formatNumber: this.plugin.settings.relativeLineNumbers

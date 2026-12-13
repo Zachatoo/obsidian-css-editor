@@ -1,4 +1,4 @@
-import Color from "color";
+import Color, { type ColorInstance } from "color";
 import { EditorState } from "@codemirror/state";
 import { syntaxTree } from "@codemirror/language";
 import { inlineCssLanguage } from "src/codemirror-extensions/inline-css";
@@ -33,51 +33,43 @@ export function findColorValues(state: EditorState): ColorMatch[] {
 	return matches.sort((a, b) => a.from - b.from);
 }
 
-export function convertToColorModel(color: string, model: string): string {
-	switch (model) {
-		case "rgb":
-			return convertToRgb(color);
-		case "hsl":
-			return convertToHsl(color);
-		case "hex":
-			return convertToHex(color);
-		default:
-			return color;
-	}
-}
+export type ColorFormat = "hex" | "rgb" | "hsl";
 
-export function getColorModel(color: string): string {
+export const colorFormats: Record<ColorFormat, string> = {
+	hex: "HEX",
+	rgb: "RGB",
+	hsl: "HSL",
+};
+
+export function getColorFormat(color: string): ColorFormat {
+	if (color.startsWith("#") || isValidColorName(color)) return "hex";
 	try {
-		if (color.startsWith("#")) return "hex";
-		if (isValidColorName(color)) return "hex";
-		return Color(color).toJSON().model;
+		const { model } = Color(color).toJSON();
+		return model === "rgb" || model === "hsl" ? model : "hex";
 	} catch {
 		return "hex";
 	}
 }
 
-export function convertToHex(color: string): string {
-	try {
-		return Color(color).hex().toLowerCase();
-	} catch {
-		return color;
+export function isColorFormat(value: string): value is ColorFormat {
+	return value in colorFormats;
+}
+
+export function formatColor(color: ColorInstance, format: ColorFormat): string {
+	switch (format) {
+		case "rgb":
+			return roundAlpha(color).rgb().string();
+		case "hsl":
+			return roundAlpha(color).hsl().round().string();
+		case "hex":
+			return (
+				color.alpha() < 1 ? color.hexa() : color.hex()
+			).toLowerCase();
 	}
 }
 
-function convertToRgb(color: string): string {
-	try {
-		return Color(color).rgb().toString();
-	} catch {
-		return color;
-	}
-}
-
-function convertToHsl(color: string): string {
-	try {
-		return Color(color).hsl().round().toString();
-	} catch {
-		return color;
-	}
+function roundAlpha(color: ColorInstance): ColorInstance {
+	return color.alpha(Math.round(color.alpha() * 100) / 100);
 }
 
 function isColorValue(nodeName: string, nodeText: string): boolean {
