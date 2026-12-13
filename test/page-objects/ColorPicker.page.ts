@@ -118,6 +118,9 @@ class ColorPicker {
 	}
 
 	async drag(el: ChainablePromiseElement, [start, ...rest]: Point[]) {
+		// The pointer targets coordinates measured here, so a modal still
+		// sliding in on phones would shift the target out from under them
+		await waitForStable(el);
 		const { x, y } = await el.getLocation();
 		const { width, height } = await el.getSize();
 		const toViewport = ([fx, fy]: Point) => ({

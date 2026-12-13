@@ -183,16 +183,10 @@ describe("color picker", function () {
 		await ColorPicker.open(1);
 
 		await ColorPicker.clickAt(ColorPicker.alphaEl, [0.25, 0.5]);
-		await browser.waitUntil(
-			async () => {
-				const text = await CssEditorView.lineEl(1).getText();
-				const alpha = /rgba\(0, 255, 0, ([\d.]+)\)/.exec(text)?.[1];
-				return (
-					alpha !== undefined &&
-					Math.abs(Number(alpha) - 0.25) <= 0.02
-				);
-			},
-			{ timeoutMsg: "opacity was never set to about 0.25" },
+		// Alpha is rounded to 2 decimals, so allow 0.23 to 0.27. A failure
+		// reports the actual line, showing where the click landed instead.
+		await expect(CssEditorView.lineEl(1)).toHaveText(
+			/^\.a \{ color: rgba\(0, 255, 0, 0\.2[3-7]\); \}$/,
 		);
 	});
 

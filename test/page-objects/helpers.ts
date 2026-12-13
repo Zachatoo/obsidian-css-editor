@@ -8,33 +8,40 @@ import type { ChainablePromiseElement } from "webdriverio";
  * there's nothing to await directly). Clicking mid-animation computes the
  * target's coordinates and then dispatches the click there after the sheet
  * has moved, landing on a different element (e.g. "Save" instead of "Cancel").
+ *
+ * The element must hold still for several consecutive frames, not just two:
+ * on a slow machine the animation can start a few frames after the element
+ * is displayed, and a short check would pass before it has begun.
  */
 export async function waitForStable(
 	el: ChainablePromiseElement,
 	timeout = 5000,
+	stableFrames = 6,
 ) {
 	await el.waitForDisplayed({ timeout });
 	const element = await el.getElement();
 	await browser.waitUntil(
 		() =>
 			browser.execute(
-				async (target: HTMLElement) => {
+				async (target: HTMLElement, frames: number) => {
 					const nextFrame = () =>
 						new Promise((resolve) =>
 							window.requestAnimationFrame(resolve),
 						);
-					const before = target.getBoundingClientRect();
-					await nextFrame();
-					await nextFrame();
-					const after = target.getBoundingClientRect();
-					return (
-						before.top === after.top &&
-						before.left === after.left &&
-						before.width === after.width &&
-						before.height === after.height
-					);
+					const rectOf = () => {
+						const { top, left, width, height } =
+							target.getBoundingClientRect();
+						return `${top},${left},${width},${height}`;
+					};
+					const initial = rectOf();
+					for (let i = 0; i < frames; i++) {
+						await nextFrame();
+						if (rectOf() !== initial) return false;
+					}
+					return true;
 				},
 				element as unknown as HTMLElement,
+				stableFrames,
 			),
 		{ timeout, timeoutMsg: `element still moving after ${timeout}ms` },
 	);
