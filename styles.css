@@ -57,6 +57,15 @@
 	display: none;
 }
 
+/* Sentinel colors for resolveCssColor: a probe whose color follows them inherited it, so its value was invalid */
+.css-editor-color-probe.mod-sentinel-a {
+	color: rgb(1, 2, 3);
+}
+
+.css-editor-color-probe.mod-sentinel-b {
+	color: rgb(4, 5, 6);
+}
+
 .css-editor-color-popover {
 	position: fixed;
 	z-index: var(--layer-menu);

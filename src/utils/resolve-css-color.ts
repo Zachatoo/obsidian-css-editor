@@ -13,9 +13,11 @@ export function resolveCssColor(
 		for (const candidate of [expression, `rgb(${expression})`]) {
 			probeEl.setCssProps({ color: candidate });
 			// An invalid value inherits the parent's color instead
-			wrapperEl.setCssProps({ color: "rgb(1, 2, 3)" });
+			wrapperEl.removeClass("mod-sentinel-b");
+			wrapperEl.addClass("mod-sentinel-a");
 			const first = probeEl.win.getComputedStyle(probeEl).color;
-			wrapperEl.setCssProps({ color: "rgb(4, 5, 6)" });
+			wrapperEl.removeClass("mod-sentinel-a");
+			wrapperEl.addClass("mod-sentinel-b");
 			const second = probeEl.win.getComputedStyle(probeEl).color;
 			if (first === second) return first;
 		}

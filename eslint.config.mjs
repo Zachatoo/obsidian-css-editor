@@ -16,8 +16,12 @@ const obsidianGlobals = {
 };
 
 export default defineConfig([
-	eslint.configs.recommended,
-	...tseslint.configs.recommended,
+	{
+		// package.json and manifest.json are linted as JSON by obsidianmd,
+		// where core JS rules throw, so keep these to JS/TS files.
+		files: ["**/*.{ts,cts,mts,tsx,js,cjs,mjs,jsx}"],
+		extends: [eslint.configs.recommended, tseslint.configs.recommended],
+	},
 	{
 		languageOptions: {
 			globals: {
@@ -28,15 +32,9 @@ export default defineConfig([
 			},
 			parserOptions: {
 				projectService: {
-					allowDefaultProject: [
-						"eslint.config.mjs",
-						"manifest.json",
-						"package.json",
-						"tsconfig.json",
-					],
+					allowDefaultProject: ["eslint.config.mjs"],
 				},
 				tsconfigRootDir: import.meta.dirname,
-				extraFileExtensions: [".json"],
 			},
 		},
 	},
@@ -60,13 +58,9 @@ export default defineConfig([
 		},
 	},
 	{
-		files: ["**/*.json"],
-		rules: {
-			"obsidianmd/no-plugin-as-component": "off",
-			"@typescript-eslint/no-unused-expressions": "off",
-		},
+		files: ["test/**/*.ts", "wdio.conf.mts"],
+		extends: [wdioConfigs["flat/recommended"]],
 	},
-	wdioConfigs["flat/recommended"],
 	globalIgnores([
 		"node_modules",
 		"dist",
