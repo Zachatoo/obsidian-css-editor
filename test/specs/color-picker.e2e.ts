@@ -31,15 +31,22 @@ describe("color picker", function () {
 	});
 
 	it("closes with escape, a click outside, or a click on a swatch", async () => {
+		const platform = await obsidianPage.getPlatform();
 		await openSnippet(".a { color: red; }");
 
 		await ColorPicker.open(1);
 		await ColorPicker.closeWithEscape();
 
 		await ColorPicker.open(1);
-		await CssEditorView.titleEl.click();
+		if (platform.isPhone) {
+			await ColorPicker.clickAt(ColorPicker.modalBackdropEl, [0.5, 0.05]);
+		} else {
+			await CssEditorView.titleEl.click();
+		}
 		await expect(ColorPicker.popoverEl).not.toExist();
 
+		// On phones the modal covers the swatch
+		if (platform.isPhone) return;
 		await ColorPicker.open(1);
 		await ColorPicker.swatchEl(1).click();
 		await expect(ColorPicker.popoverEl).not.toExist();
@@ -213,7 +220,9 @@ describe("color picker", function () {
 		);
 	});
 
-	it("puts the cursor after the color on escape", async () => {
+	it("puts the cursor after the color on escape", async function () {
+		const platform = await obsidianPage.getPlatform();
+		if (platform.isPhone) this.skip();
 		await openSnippet(".a { color: #ff0000; }");
 		await ColorPicker.open(1);
 		await browser.keys(Key.Tab);
@@ -229,11 +238,51 @@ describe("color picker", function () {
 			".a { color: #ff0000fc".length,
 		);
 
-		const platform = await obsidianPage.getPlatform();
 		await browser.keys([platform.isMacOS ? Key.Command : Key.Ctrl, "z"]);
 		await expect(CssEditorView.lineEl(1)).toHaveText(
 			".a { color: #ff0000; }",
 		);
+	});
+
+	it("stays above the on-screen keyboard on phones", async function () {
+		const platform = await obsidianPage.getPlatform();
+		if (!platform.isPhone) this.skip();
+		await openSnippet(".a { color: red; }");
+
+		// Obsidian sets this while the keyboard is open
+		await browser.execute(() =>
+			document.documentElement.setCssProps({
+				"--keyboard-height": "400px",
+			}),
+		);
+		try {
+			await ColorPicker.open(1);
+			const { modalBottom, keyboardTop } = await browser.execute(() => ({
+				modalBottom: document
+					.querySelector(".css-editor-color-modal")!
+					.getBoundingClientRect().bottom,
+				keyboardTop: window.innerHeight - 400,
+			}));
+			expect(modalBottom).toBeLessThanOrEqual(keyboardTop);
+		} finally {
+			await browser.execute(() =>
+				document.documentElement.setCssProps({
+					"--keyboard-height": "",
+				}),
+			);
+		}
+	});
+
+	it("doesn't focus the editor when the modal closes on phones", async function () {
+		const platform = await obsidianPage.getPlatform();
+		if (!platform.isPhone) this.skip();
+		await openSnippet(".a { color: #ff0000; }");
+		await ColorPicker.open(1);
+		await ColorPicker.closeWithEscape();
+		const editorFocused = await browser.execute(
+			() => !!document.activeElement?.closest(".cm-editor"),
+		);
+		expect(editorFocused).toBe(false);
 	});
 
 	it("works in a popout window", async function () {

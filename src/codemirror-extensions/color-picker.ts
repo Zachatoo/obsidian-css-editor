@@ -7,10 +7,10 @@ import {
 	WidgetType,
 } from "@codemirror/view";
 import { Annotation, Range } from "@codemirror/state";
-import { Component } from "obsidian";
 import {
 	closeColorPopover,
 	ColorComponent,
+	type ColorPickerOwner,
 } from "src/components/ColorComponent";
 import { findColorValues } from "src/utils/colors";
 
@@ -22,7 +22,7 @@ class ColorPickerWidget extends WidgetType {
 		private from: number,
 		private to: number,
 		private view: EditorView,
-		private owner: Component,
+		private owner: ColorPickerOwner,
 	) {
 		super();
 	}
@@ -64,7 +64,7 @@ class ColorPickerWidget extends WidgetType {
 	}
 }
 
-export const colorPickerPlugin = (owner: Component) =>
+export const colorPickerPlugin = (owner: ColorPickerOwner) =>
 	ViewPlugin.fromClass(
 		class {
 			decorations: DecorationSet;

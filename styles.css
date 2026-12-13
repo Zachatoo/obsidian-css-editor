@@ -60,6 +60,11 @@
 	box-shadow: var(--shadow-s);
 }
 
+/* Phones: keep the color modal above the on-screen keyboard */
+.modal-container:has(> .css-editor-color-modal) {
+	padding-bottom: var(--keyboard-height, 0px);
+}
+
 .css-editor-color-picker {
 	--picker-checkerboard: repeating-conic-gradient(#ccc 0% 25%, #fff 0% 50%) 0
 		0 / 8px 8px;

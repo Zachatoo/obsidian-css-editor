@@ -1,11 +1,13 @@
 import Color, { type ColorInstance } from "color";
-import { Component, ValueComponent } from "obsidian";
+import { App, Component, Modal, Platform, ValueComponent } from "obsidian";
 import { ColorPicker } from "src/components/ColorPicker";
 import {
 	type ColorFormat,
 	formatColor,
 	getColorFormat,
 } from "src/utils/colors";
+
+export type ColorPickerOwner = Component & { app: App };
 
 let activePopover: ColorPopover | null = null;
 
@@ -15,7 +17,8 @@ export function closeColorPopover(owner: Component) {
 
 /**
  * Replacement for Obsidian's `ColorComponent` that supports alpha. Popovers
- * are added as children of `owner`, so they close when it unloads.
+ * are added as children of `owner`, so they close when it unloads. On phones
+ * the picker opens in a modal instead.
  */
 export class ColorComponent extends ValueComponent<string> {
 	swatchEl: HTMLElement;
@@ -27,7 +30,7 @@ export class ColorComponent extends ValueComponent<string> {
 
 	constructor(
 		containerEl: HTMLElement,
-		private owner: Component,
+		private owner: ColorPickerOwner,
 	) {
 		super();
 		this.swatchEl = containerEl.createSpan({
@@ -119,13 +122,15 @@ export class ColorComponent extends ValueComponent<string> {
 }
 
 class ColorPopover extends Component {
-	private el!: HTMLElement;
-	private picker!: ColorPicker;
+	private el?: HTMLElement;
+	private picker?: ColorPicker;
+	private modal?: ColorPickerModal;
+	private closed = false;
 	private doc: Document;
 	private win: Window;
 
 	constructor(
-		readonly owner: Component,
+		readonly owner: ColorPickerOwner,
 		private anchorEl: HTMLElement,
 		private color: ColorInstance,
 		private format: ColorFormat,
@@ -138,6 +143,22 @@ class ColorPopover extends Component {
 	}
 
 	onload() {
+		if (Platform.isPhone) {
+			// Phones use a modal instead of a popover
+			this.modal = new ColorPickerModal(
+				this.owner.app,
+				this.color,
+				this.format,
+				this.onInput,
+				() => {
+					this.modal = undefined;
+					this.close();
+				},
+			);
+			this.modal.open();
+			return;
+		}
+
 		this.el = this.doc.body.createDiv("css-editor-color-popover");
 		this.picker = new ColorPicker(
 			this.el,
@@ -160,12 +181,17 @@ class ColorPopover extends Component {
 	}
 
 	onunload() {
-		this.picker.destroy();
-		this.el.remove();
+		this.closed = true;
+		const modal = this.modal;
+		this.modal = undefined;
+		modal?.close();
+		this.picker?.destroy();
+		this.el?.remove();
 		if (activePopover === this) activePopover = null;
 	}
 
 	close() {
+		if (this.closed) return;
 		this.owner.removeChild(this);
 	}
 
@@ -175,6 +201,7 @@ class ColorPopover extends Component {
 	}
 
 	private position() {
+		if (!this.el) return;
 		const anchor = this.anchorEl.getBoundingClientRect();
 		const { offsetWidth: width, offsetHeight: height } = this.el;
 		const margin = 4;
@@ -197,7 +224,7 @@ class ColorPopover extends Component {
 
 	private onPointerDown = (e: PointerEvent) => {
 		const target = e.target as Node | null;
-		if (target && this.el.contains(target)) return;
+		if (target && this.el?.contains(target)) return;
 		if (
 			target?.instanceOf(Element) &&
 			target.closest(".css-editor-color-swatch")
@@ -216,7 +243,43 @@ class ColorPopover extends Component {
 
 	private onScroll = (e: Event) => {
 		const target = e.target as Node | null;
-		if (target && this.el.contains(target)) return;
+		if (target && this.el?.contains(target)) return;
 		this.close();
 	};
+}
+
+class ColorPickerModal extends Modal {
+	private picker?: ColorPicker;
+
+	constructor(
+		app: App,
+		private color: ColorInstance,
+		private format: ColorFormat,
+		private onInput: (color: ColorInstance, format: ColorFormat) => void,
+		private onClosed: () => void,
+	) {
+		super(app);
+		// Refocusing the editor would bring the on-screen keyboard back
+		this.shouldRestoreSelection = false;
+	}
+
+	async onOpen() {
+		await super.onOpen();
+		this.modalEl.addClass("css-editor-color-modal");
+		this.setTitle("Color");
+		this.picker = new ColorPicker(
+			this.contentEl,
+			this.color,
+			this.format,
+			this.onInput,
+		);
+		this.picker.focus();
+	}
+
+	onClose() {
+		super.onClose();
+		this.picker?.destroy();
+		this.contentEl.empty();
+		this.onClosed();
+	}
 }

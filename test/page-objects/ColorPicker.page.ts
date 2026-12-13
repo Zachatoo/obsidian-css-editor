@@ -1,7 +1,7 @@
 import type { ChainablePromiseElement } from "webdriverio";
 import { Key } from "webdriverio";
 import CssEditorView from "./CssEditorView.page";
-import { clickWhenStable } from "./helpers";
+import { clickWhenStable, waitForStable } from "./helpers";
 
 type Point = [x: number, y: number];
 
@@ -9,8 +9,14 @@ class ColorPicker {
 	swatchEl(line: number) {
 		return CssEditorView.lineEl(line).$(".css-editor-color-swatch");
 	}
+	/** The popover, or the modal on phones. */
 	get popoverEl() {
-		return browser.$(".css-editor-color-popover");
+		return browser.$(".css-editor-color-popover, .css-editor-color-modal");
+	}
+	get modalBackdropEl() {
+		return browser.$(
+			".modal-container:has(.css-editor-color-modal) > .modal-bg",
+		);
 	}
 	get saturationEl() {
 		return this.popoverEl.$(".css-editor-color-picker-sv");
@@ -37,7 +43,7 @@ class ColorPicker {
 
 	async open(line: number) {
 		await clickWhenStable(this.swatchEl(line));
-		await this.popoverEl.waitForDisplayed();
+		await waitForStable(this.popoverEl);
 	}
 
 	async closeWithEscape() {
@@ -64,7 +70,7 @@ class ColorPicker {
 		return browser.execute(() =>
 			Array.from(
 				document.querySelectorAll(
-					".css-editor-color-popover .css-editor-color-picker-field > span",
+					":is(.css-editor-color-popover, .css-editor-color-modal) .css-editor-color-picker-field > span",
 				),
 			).map((el) => el.textContent ?? ""),
 		);
@@ -76,7 +82,7 @@ class ColorPicker {
 				const values = await browser.execute(() =>
 					Array.from(
 						document.querySelectorAll<HTMLInputElement>(
-							".css-editor-color-popover .css-editor-color-picker-field > input",
+							":is(.css-editor-color-popover, .css-editor-color-modal) .css-editor-color-picker-field > input",
 						),
 					).map((input) => input.value),
 				);
