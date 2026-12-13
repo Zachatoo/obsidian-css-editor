@@ -336,6 +336,89 @@ describe("color picker", function () {
 	});
 });
 
+describe("color variable swatches", function () {
+	beforeEach(async () => {
+		await browser.keys(Key.Escape); // Close any open modals/menus
+		await obsidianPage.loadWorkspaceLayout("empty");
+	});
+
+	it("shows a read-only swatch for a color variable", async () => {
+		await openSnippet(".a { color: var(--text-accent); }");
+		await expect(ColorPicker.swatchEl(1)).toHaveElementClass("is-readonly");
+		expect(await ColorPicker.getSwatchColor(1)).toBe(
+			await ColorPicker.computeColor("var(--text-accent)"),
+		);
+
+		await ColorPicker.swatchEl(1).click();
+		await expect(ColorPicker.popoverEl).not.toExist();
+	});
+
+	it("resolves bare rgb variables, wrapped variables and fallbacks", async () => {
+		// Themes often define colors as bare RGB values for use in rgb()
+		await browser.execute(() =>
+			document.body.setCssProps({
+				"--css-editor-test-rgb": "0, 128, 255",
+			}),
+		);
+		try {
+			await openSnippet(
+				".a { --callout-color: var(--css-editor-test-rgb); }",
+				".b { color: rgb(var(--css-editor-test-rgb)); }",
+				".c { color: var(--does-not-exist, #ff0000); }",
+			);
+			await expect(ColorPicker.swatchEl(1)).toHaveElementClass(
+				"is-readonly",
+			);
+			expect(await ColorPicker.getSwatchColor(1)).toBe(
+				"rgb(0, 128, 255)",
+			);
+			expect(await ColorPicker.getSwatchColor(2)).toBe(
+				"rgb(0, 128, 255)",
+			);
+			await expect(ColorPicker.swatchEls(2)).toBeElementsArrayOfSize(1);
+			expect(await ColorPicker.getSwatchColor(3)).toBe("rgb(255, 0, 0)");
+			await expect(ColorPicker.swatchEls(3)).toBeElementsArrayOfSize(1);
+		} finally {
+			await browser.execute(() =>
+				document.body.setCssProps({ "--css-editor-test-rgb": "" }),
+			);
+		}
+	});
+
+	it("shows no swatch for unknown or non-color variables", async () => {
+		await openSnippet(
+			".a { color: red; }",
+			".b { color: var(--does-not-exist); }",
+			".c { width: var(--size-4-2); }",
+		);
+		await expect(ColorPicker.swatchEl(1)).toExist();
+		await expect(ColorPicker.swatchEl(2)).not.toExist();
+		await expect(ColorPicker.swatchEl(3)).not.toExist();
+	});
+
+	it("updates when CSS changes", async () => {
+		await openSnippet(
+			"body { --css-editor-test-color: #00ff00; }",
+			".a { color: var(--css-editor-test-color); }",
+		);
+		await expect(ColorPicker.swatchEl(1)).toExist();
+		await expect(ColorPicker.swatchEl(2)).not.toExist();
+
+		await browser.executeObsidianCommand(
+			"css-editor:toggle-css-snippet-enabled-status",
+		);
+		try {
+			await expect(ColorPicker.swatchEl(2)).toExist();
+			expect(await ColorPicker.getSwatchColor(2)).toBe("rgb(0, 255, 0)");
+		} finally {
+			await browser.executeObsidianCommand(
+				"css-editor:toggle-css-snippet-enabled-status",
+			);
+		}
+		await expect(ColorPicker.swatchEl(2)).not.toExist();
+	});
+});
+
 describe("color picker lifecycle", function () {
 	beforeEach(async () => {
 		await browser.keys(Key.Escape); // Close any open modals/menus

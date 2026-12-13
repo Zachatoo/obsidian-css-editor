@@ -9,6 +9,9 @@ class ColorPicker {
 	swatchEl(line: number) {
 		return CssEditorView.lineEl(line).$(".css-editor-color-swatch");
 	}
+	swatchEls(line: number) {
+		return CssEditorView.lineEl(line).$$(".css-editor-color-swatch");
+	}
 	/** The popover, or the modal on phones. */
 	get popoverEl() {
 		return browser.$(".css-editor-color-popover, .css-editor-color-modal");
@@ -64,6 +67,24 @@ class ColorPicker {
 			await inputEl.getElement(),
 		);
 		await browser.keys(value);
+	}
+
+	async getSwatchColor(line: number): Promise<string> {
+		return browser.execute(
+			(swatch) => swatch.style.getPropertyValue("--swatch-color"),
+			await this.swatchEl(line).getElement(),
+		);
+	}
+
+	/** What the browser resolves a CSS color expression to. */
+	async computeColor(expression: string): Promise<string> {
+		return browser.execute((expression) => {
+			const probeEl = document.body.createSpan();
+			probeEl.setCssProps({ color: expression });
+			const color = getComputedStyle(probeEl).color;
+			probeEl.detach();
+			return color;
+		}, expression);
 	}
 
 	async getFieldLabels(): Promise<string[]> {

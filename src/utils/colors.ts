@@ -7,6 +7,8 @@ interface ColorMatch {
 	from: number;
 	to: number;
 	color: string;
+	/** Uses var(), so it can be previewed but not edited */
+	readonly: boolean;
 }
 
 export function findColorValues(state: EditorState): ColorMatch[] {
@@ -23,11 +25,14 @@ export function findColorValues(state: EditorState): ColorMatch[] {
 				from: node.from,
 				to: node.to,
 				color: nodeText,
+				readonly: usesVariable(nodeText),
 			});
+			return false;
 		} else if (node.name === "Comment") {
 			const commentMatches = findColorsInComment(nodeText, node.from);
 			matches.push(...commentMatches);
 		}
+		return true;
 	});
 
 	return matches.sort((a, b) => a.from - b.from);
@@ -83,12 +88,16 @@ function isColorValue(nodeName: string, nodeText: string): boolean {
 			return isValidColorName(nodeText);
 
 		case "CallExpression":
-			// For function calls like rgb(), hsl(), etc.
-			return /^(rgb|rgba|hsl|hsla|hwb)\s*\(/.test(nodeText);
+			// For function calls like rgb(), hsl(), var(), etc.
+			return /^(rgb|rgba|hsl|hsla|hwb|var)\s*\(/.test(nodeText);
 
 		default:
 			return false;
 	}
+}
+
+function usesVariable(text: string): boolean {
+	return /\bvar\s*\(/.test(text);
 }
 
 const validColorNames = new Set([
@@ -289,8 +298,11 @@ function findColorsInComment(
 					from: absoluteStart,
 					to: absoluteEnd,
 					color: nodeText,
+					readonly: usesVariable(nodeText),
 				});
+				return false;
 			}
+			return true;
 		});
 	} catch (error) {
 		console.warn(

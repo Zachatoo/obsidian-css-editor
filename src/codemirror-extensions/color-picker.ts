@@ -6,15 +6,43 @@ import {
 	ViewUpdate,
 	WidgetType,
 } from "@codemirror/view";
-import { Annotation, Range } from "@codemirror/state";
+import { Annotation, Range, StateEffect } from "@codemirror/state";
+import { EventRef, setTooltip } from "obsidian";
 import {
 	closeColorPopover,
 	ColorComponent,
 	type ColorPickerOwner,
 } from "src/components/ColorComponent";
 import { findColorValues } from "src/utils/colors";
+import { resolveCssColor } from "src/utils/resolve-css-color";
 
 const colorPickerChange = Annotation.define<boolean>();
+const refreshColors = StateEffect.define<null>();
+
+class ColorPreviewWidget extends WidgetType {
+	constructor(
+		private expression: string,
+		private color: string,
+	) {
+		super();
+	}
+
+	eq(other: ColorPreviewWidget): boolean {
+		return (
+			this.expression === other.expression && this.color === other.color
+		);
+	}
+
+	toDOM(): HTMLElement {
+		const wrapper = createSpan({ cls: "css-editor-color-picker-wrapper" });
+		const swatch = wrapper.createSpan({
+			cls: ["css-editor-color-swatch", "is-readonly"],
+		});
+		swatch.setCssProps({ "--swatch-color": this.color });
+		setTooltip(swatch, `${this.expression}\n${this.color}`);
+		return wrapper;
+	}
+}
 
 class ColorPickerWidget extends WidgetType {
 	constructor(
@@ -68,8 +96,14 @@ export const colorPickerPlugin = (owner: ColorPickerOwner) =>
 	ViewPlugin.fromClass(
 		class {
 			decorations: DecorationSet;
+			private resolvedColors = new Map<string, string | null>();
+			private cssChangeRef: EventRef;
 
 			constructor(view: EditorView) {
+				// Theme, light/dark mode or enabled snippets changed
+				this.cssChangeRef = owner.app.workspace.on("css-change", () => {
+					view.dispatch({ effects: refreshColors.of(null) });
+				});
 				this.decorations = this.buildDecorations(view);
 			}
 
@@ -83,9 +117,22 @@ export const colorPickerPlugin = (owner: ColorPickerOwner) =>
 				) {
 					closeColorPopover(owner);
 				}
-				if (update.docChanged || update.viewportChanged) {
+				const refresh = update.transactions.some((tr) =>
+					tr.effects.some((effect) => effect.is(refreshColors)),
+				);
+				if (refresh) this.resolvedColors.clear();
+				if (update.docChanged || update.viewportChanged || refresh) {
 					this.decorations = this.buildDecorations(update.view);
 				}
+			}
+
+			resolveColor(expression: string, view: EditorView): string | null {
+				let color = this.resolvedColors.get(expression);
+				if (color === undefined) {
+					color = resolveCssColor(expression, view.dom.doc.body);
+					this.resolvedColors.set(expression, color);
+				}
+				return color;
 			}
 
 			buildDecorations(view: EditorView): DecorationSet {
@@ -112,17 +159,25 @@ export const colorPickerPlugin = (owner: ColorPickerOwner) =>
 						view.viewport.from <= line.to &&
 						line.from <= view.viewport.to
 					) {
-						const decoration = Decoration.widget({
-							widget: new ColorPickerWidget(
+						let widget: WidgetType;
+						if (match.readonly) {
+							const color = this.resolveColor(match.color, view);
+							if (!color) continue;
+							widget = new ColorPreviewWidget(match.color, color);
+						} else {
+							widget = new ColorPickerWidget(
 								match.color,
 								match.from,
 								match.to,
 								view,
 								owner,
+							);
+						}
+						builder.push(
+							Decoration.widget({ widget, side: 1 }).range(
+								match.to,
 							),
-							side: 1,
-						});
-						builder.push(decoration.range(match.to));
+						);
 					}
 				}
 
@@ -130,6 +185,7 @@ export const colorPickerPlugin = (owner: ColorPickerOwner) =>
 			}
 
 			destroy() {
+				owner.app.workspace.offref(this.cssChangeRef);
 				this.decorations = Decoration.set([]);
 			}
 		},
