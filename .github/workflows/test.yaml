@@ -4,8 +4,14 @@ on:
     push:
         branches:
             - "main"
-        pull_request:
-            branches: ["main"]
+        paths-ignore:
+            - "**.md"
+            - ".github/**"
+            - "!.github/workflows/test.yaml"
+            - ".vscode/**"
+    pull_request:
+        branches:
+            - "main"
         paths-ignore:
             - "**.md"
             - ".github/**"
@@ -55,7 +61,7 @@ jobs:
               uses: actions/cache@v5
               with:
                   path: .obsidian-cache
-                  key: obsidian-cache-${{ matrix.os }}-${{ hashFiles('obsidian-versions-lock.txt') }}
+                  key: obsidian-cache-${{ runner.os }}-${{ hashFiles('obsidian-versions-lock.txt') }}
 
             - name: Run tests
               run: npm run test
