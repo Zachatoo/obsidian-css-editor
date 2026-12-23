@@ -13,9 +13,19 @@ if you want to view the source, please visit the github repository of this plugi
 */
 `;
 
-const vaultConfigDirs = [
-	"test/vault/.obsidian",
-];
+if (fs.existsSync(".env")) {
+	process.loadEnvFile(".env");
+}
+
+// Additional vaults to copy the build output to, see .env.example
+const extraVaults = (process.env.DEV_VAULT_PATHS ?? "")
+	.split(",")
+	.map((vaultPath) => vaultPath.trim())
+	.filter(Boolean);
+
+const vaultConfigDirs = ["test/vault", ...extraVaults].map((vaultPath) =>
+	path.join(vaultPath, ".obsidian"),
+);
 
 const copyOutputPlugin = {
 	name: "copy-output",

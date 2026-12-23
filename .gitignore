@@ -12,6 +12,9 @@ main.js
 # Exclude sourcemaps
 *.map
 
+# Local environment config
+.env
+
 # obsidian
 data.json
 

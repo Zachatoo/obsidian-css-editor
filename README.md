@@ -45,6 +45,13 @@ If the currently active CSS snippet file is enabled then disable it, and vice ve
 
 ## Contributing
 
+### Local development
+
+1. Run `npm install`.
+1. Run `npm run dev` to build and watch for changes. Builds are copied to the test vault in `test/vault`.
+
+To also copy builds to your own vaults, copy `.env.example` to `.env` and set `DEV_VAULT_PATHS`.
+
 ### Releasing
 
 Releasing a new version involves the following steps:
