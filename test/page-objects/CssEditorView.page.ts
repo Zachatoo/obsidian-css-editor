@@ -68,6 +68,26 @@ class CssEditorView {
 		);
 	}
 
+	/** Scroll to the end and measure the last rendered line against the mobile navbar. */
+	async scrollToEnd() {
+		return browser.execute(() => {
+			const scrollerEl = document.querySelector(
+				".workspace-leaf.mod-active .workspace-leaf-content[data-type=css-editor-view] .cm-scroller",
+			)!;
+			scrollerEl.scrollTop = scrollerEl.scrollHeight;
+			const lineEl = scrollerEl.querySelector(".cm-line:last-child");
+			return {
+				text: lineEl?.textContent,
+				lineBottom: lineEl?.getBoundingClientRect().bottom ?? Infinity,
+				// Unlike the bounding rect, offsetTop ignores the transform that
+				// hides the navbar, so this is where it sits when visible
+				navbarTop:
+					document.querySelector<HTMLElement>(".mobile-navbar")!
+						.offsetTop,
+			};
+		});
+	}
+
 	/** The cursor's offset within its line. */
 	async getCursorColumn(): Promise<number> {
 		return browser.execute(() => {

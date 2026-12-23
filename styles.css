@@ -244,3 +244,10 @@
 		color: var(--text-error);
 	}
 }
+
+.is-phone
+	.mod-root
+	.workspace-leaf-content[data-type="css-editor-view"]
+	.cm-content {
+	padding-bottom: var(--view-bottom-spacing);
+}

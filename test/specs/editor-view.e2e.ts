@@ -238,6 +238,64 @@ describe("editor view", function () {
 		await QuickSwitcherModal.expectNoSnippetsFound();
 	});
 
+	describe("mobile navbar", () => {
+		const setNavConfig = (
+			floatingNavigation: boolean,
+			autoFullScreen: boolean,
+		) =>
+			browser.executeObsidian(
+				({ app }, floating, fullScreen) => {
+					const vault = app.vault as unknown as {
+						setConfig(key: string, value: unknown): void;
+					};
+					vault.setConfig("floatingNavigation", floating);
+					vault.setConfig("autoFullScreen", fullScreen);
+				},
+				floatingNavigation,
+				autoFullScreen,
+			);
+
+		before(async function () {
+			const platform = await obsidianPage.getPlatform();
+			if (!platform.isPhone) this.skip();
+		});
+
+		after(async () => {
+			await setNavConfig(true, true);
+		});
+
+		for (const [floatingNavigation, autoFullScreen] of [
+			[true, true],
+			[true, false],
+			[false, true],
+			[false, false],
+		] as const) {
+			it(`does not cover the last line (floating navigation: ${floatingNavigation}, full screen: ${autoFullScreen})`, async () => {
+				await setNavConfig(floatingNavigation, autoFullScreen);
+				const lines = Array.from(
+					{ length: 100 },
+					(_, i) => `.line-${i + 1} {}`,
+				);
+				await CssEditorView.openSnippetWithContent(
+					"long-snippet.css",
+					lines.join("\n"),
+				);
+
+				// Poll since CodeMirror renders the last lines after scrolling
+				await browser.waitUntil(
+					async () => {
+						const { text, lineBottom, navbarTop } =
+							await CssEditorView.scrollToEnd();
+						return (
+							text === ".line-100 {}" && lineBottom <= navbarTop
+						);
+					},
+					{ timeoutMsg: "last line is covered by the navbar" },
+				);
+			});
+		}
+	});
+
 	// TODO: Implement
 	it.skip("respects line wrap setting", async () => {});
 
