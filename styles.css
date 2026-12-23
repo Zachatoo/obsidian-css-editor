@@ -251,3 +251,18 @@
 	.cm-content {
 	padding-bottom: var(--view-bottom-spacing);
 }
+
+/* TEMPORARY: debug panel for issue #99 */
+.css-editor-debug {
+	padding: var(--size-4-2);
+	border-top: 1px solid var(--background-secondary);
+}
+
+.css-editor-debug pre {
+	height: 9em;
+	margin: var(--size-4-2) 0 0;
+	overflow: auto;
+	font-size: var(--font-smallest);
+	white-space: pre-wrap;
+	user-select: text;
+}

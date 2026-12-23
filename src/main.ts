@@ -13,6 +13,7 @@ import { CSSEditorSettingTab } from "./settings/CssEditorSettingTab";
 import { DEFAULT_SETTINGS } from "./settings/settings";
 import { handleError } from "./utils/handle-error";
 import { tryDeleteSnippet } from "./utils/delete-snippet";
+import { registerDebugListeners } from "./utils/debug-log";
 import icon from "./icons/css-icon.svg";
 
 export default class CssEditorPlugin extends Plugin {
@@ -20,6 +21,7 @@ export default class CssEditorPlugin extends Plugin {
 
 	async onload() {
 		await this.loadSettings();
+		registerDebugListeners(this);
 
 		addIcon("css-editor-logo", icon);
 

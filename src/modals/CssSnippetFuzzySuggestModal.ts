@@ -16,6 +16,14 @@ import { VIEW_TYPE_CSS } from "src/views/CssEditorView";
 import { CssFile } from "src/CssFile";
 import { handleError } from "src/utils/handle-error";
 import { tryDeleteSnippet } from "src/utils/delete-snippet";
+import {
+	createDebugPanel,
+	debugLog,
+	logEnvironment,
+	logFocusState,
+	removeDebugPanel,
+	setSwitcherScope,
+} from "src/utils/debug-log";
 
 export class CssSnippetFuzzySuggestModal extends FuzzySuggestModal<CssFile> {
 	plugin: CssEditorPlugin;
@@ -24,12 +32,14 @@ export class CssSnippetFuzzySuggestModal extends FuzzySuggestModal<CssFile> {
 		super(app);
 		this.plugin = plugin;
 		this.scope.register(["Mod"], "Enter", (evt: KeyboardEvent) => {
+			debugLog("HANDLER Mod+Enter");
 			if (!evt.isComposing && this.chooser?.useSelectedItem?.(evt)) {
 				return false;
 			}
 			return true;
 		});
 		this.scope.register(["Shift"], "Enter", (evt: KeyboardEvent) => {
+			debugLog("HANDLER Shift+Enter");
 			this.selectSuggestion(
 				{
 					item: new CssFile(this.inputEl.value),
@@ -40,21 +50,29 @@ export class CssSnippetFuzzySuggestModal extends FuzzySuggestModal<CssFile> {
 			return false;
 		});
 		this.scope.register(["Mod"], "Delete", (evt: KeyboardEvent) => {
+			debugLog("HANDLER Mod+Delete");
 			if (!evt.isComposing && this.chooser?.useSelectedItem?.(evt)) {
 				return false;
 			}
 			return true;
 		});
 		this.scope.register([], "Tab", (_evt: KeyboardEvent) => {
+			debugLog(
+				`HANDLER Tab chooser=${!!this.chooser} ` +
+					`selected=${this.chooser?.selectedItem} ` +
+					`count=${this.chooser?.values?.length}`,
+			);
 			if (this.chooser) {
 				const selectedItem = this.chooser.selectedItem;
 				const file = this.chooser.values[selectedItem]?.item;
 				if (!file) return false;
 				const isEnabled = toggleSnippetFileState(this.app, file);
+				debugLog(`TOGGLED enabled=${isEnabled}`);
 				const buttonEl =
 					this.chooser.suggestions[selectedItem]?.querySelector(
 						".css-editor-status",
 					);
+				debugLog(`STATUS BUTTON found=${!!buttonEl}`);
 				buttonEl?.setText(isEnabled ? "enabled" : "disabled");
 				buttonEl?.toggleClass("mod-cta", isEnabled);
 			}
@@ -77,6 +95,22 @@ export class CssSnippetFuzzySuggestModal extends FuzzySuggestModal<CssFile> {
 			{ command: "tab", purpose: "to enable/disable" },
 			{ command: "esc", purpose: "to dismiss" },
 		]);
+	}
+
+	onOpen(): void {
+		logEnvironment(this.plugin.manifest.version);
+		setSwitcherScope(this.scope);
+		createDebugPanel(this.modalEl);
+		void super.onOpen();
+		logFocusState("OPEN");
+		window.setTimeout(() => logFocusState("OPEN+500ms"), 500);
+	}
+
+	onClose(): void {
+		debugLog("CLOSE");
+		setSwitcherScope(null);
+		removeDebugPanel();
+		super.onClose();
 	}
 
 	isEnabled(item: CssFile): boolean {
